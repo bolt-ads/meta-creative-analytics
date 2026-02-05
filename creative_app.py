@@ -1,12 +1,12 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
+import plotly.express as px
 import numpy as np
 
 # --- PAGE CONFIG ---
 st.set_page_config(
-    page_title="Bolt | Ads Creative Analyst", 
+    page_title="Bolt | Creative Analytics", 
     page_icon="⚡",
     layout="wide"
 )
@@ -16,551 +16,731 @@ BOLT_GREEN = "#2A9C64"
 BOLT_DARK_GREEN = "#0C2C1C"
 BOLT_BLACK = "#000000"
 BOLT_WHITE = "#FFFFFF"
-BOLT_LIGHT_BG = "#E5F4EA" # Very light green for backgrounds
-GREY_ACCENT = "#F3F4F6"
+BOLT_LIGHT_BG = "#E5F4EA"
+BOLT_RED = "#EF4444" # Standard UI Red for negative metrics
 
-# --- CUSTOM BRANDING CSS (Bolt Theme) ---
+# --- CUSTOM BRANDING CSS ---
 st.markdown(f"""
     <style>
         /* IMPORT INTER FONT */
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
 
-        /* 1. Main Layout & Global Fonts */
-        html, body, [class*="css"] {{
-            font-family: 'Inter', sans-serif;
+        /* 1. Main Layout & Colors */
+        .stApp {{
             background-color: {BOLT_WHITE};
             color: {BOLT_DARK_GREEN};
         }}
         
-        .stApp {{
-            background-color: {BOLT_WHITE};
+        html, body, [class*="css"] {{
+            font-family: 'Inter', sans-serif;
+            color: {BOLT_DARK_GREEN};
         }}
         
-        /* 2. Headings (Inter Display styling) */
-        h1, h2, h3 {{ 
-            color: {BOLT_BLACK} !important; 
-            font-weight: 600; 
+        /* 2. Headings */
+        h1, h2, h3, h4 {{
+            color: {BOLT_BLACK} !important;
+            font-weight: 800;
             letter-spacing: -0.5px;
         }}
         
-        h1 {{ font-weight: 800; }}
-
         /* 3. Metric Cards */
         div[data-testid="stMetric"] {{
             background-color: {BOLT_WHITE};
             padding: 20px;
-            border-radius: 0px; /* Bolt often uses sharp or tight corners, keeping it clean */
+            border-radius: 0px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
             border: 1px solid #E5E7EB;
             border-left: 6px solid {BOLT_GREEN};
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
         }}
         
         div[data-testid="stMetricLabel"] {{
+            color: {BOLT_DARK_GREEN} !important;
             font-weight: 600;
-            color: {BOLT_DARK_GREEN};
         }}
-
+        
         div[data-testid="stMetricValue"] {{
-            font-family: 'Inter', sans-serif;
+            color: {BOLT_GREEN} !important;
             font-weight: 800;
-            color: {BOLT_GREEN};
-        }}
-        
-        /* 4. Insight Boxes */
-        .insight-box {{
-            background-color: {BOLT_LIGHT_BG}; 
-            border: 1px solid {BOLT_GREEN};
-            padding: 20px;
-            margin-top: 15px;
-            margin-bottom: 25px;
-            border-radius: 8px;
-            font-size: 1.05em;
-            color: {BOLT_DARK_GREEN};
-            font-weight: 500;
-        }}
-        
-        .warning-box {{
-            background-color: #FEF2F2; 
-            border: 1px solid #EF4444;
-            padding: 20px;
-            margin-top: 15px;
-            margin-bottom: 25px;
-            border-radius: 8px;
-            color: #991B1B;
-            font-weight: 500;
         }}
 
-        /* 5. Summary Box */
+        /* 4. Buttons */
+        div.stButton > button {{
+            background-color: {BOLT_GREEN};
+            color: white !important;
+            border-radius: 4px;
+            border: none;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+        }}
+        div.stButton > button:hover {{
+            background-color: {BOLT_DARK_GREEN};
+            color: white !important;
+        }}
+        
+        /* 5. Summary Box & Insight Box */
         .summary-box {{
             padding: 25px;
-            border-radius: 12px;
+            border-radius: 8px;
             margin-bottom: 20px;
             border: 2px solid {BOLT_DARK_GREEN};
-            background-color: {BOLT_WHITE};
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
-        }}
-
-        .summary-box h3 {{
-            color: {BOLT_GREEN} !important;
-            font-weight: 800;
         }}
         
-        /* 6. Buttons / File Uploader */
-        .stFileUploader > div > button {{
-            background-color: {BOLT_GREEN};
-            color: white;
-            border: none;
-        }}
-        
-        /* 7. Footer / Methodology */
-        .methodology-box {{
-            background-color: {BOLT_DARK_GREEN};
-            padding: 25px;
-            border-radius: 12px;
-            font-size: 0.9em;
-            color: {BOLT_WHITE}; /* White text on dark green bg */
-            margin-top: 50px;
-        }}
-        
-        .methodology-box h4 {{
-            color: {BOLT_GREEN} !important;
-        }}
-        
-        hr {{
+        .good-job {{
+            background-color: {BOLT_LIGHT_BG};
             border-color: {BOLT_GREEN};
-            opacity: 0.2;
+        }}
+        
+        .bad-job {{
+            background-color: #FFF5F5;
+            border-color: {BOLT_RED};
+        }}
+        
+        .insight-box {{
+            background-color: {BOLT_LIGHT_BG};
+            border-left: 4px solid {BOLT_GREEN};
+            padding: 20px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-size: 1.05em;
+            font-weight: 500;
+        }}
+        
+        /* 6. Table Centering */
+        .dataframe {{
+            text-align: center !important;
+            font-family: 'Inter', sans-serif;
+        }}
+        th {{
+            text-align: center !important;
+            background-color: {BOLT_DARK_GREEN};
+            color: white;
         }}
     </style>
 """, unsafe_allow_html=True)
 
 # --- GLOBAL TOOLTIPS ---
 tooltips = {
-    'launch_gap': "The average number of days between two creative launches.",
+    'launch_days': "Total number of unique days where at least one new ad was launched.",
+    'avg_gap': "The average number of days between two creative launches.",
     'drought': "The longest single period of time where NO new ads were launched.",
-    'freshness': "Fresh (<21 Days) vs. Fatigued (>21 Days).",
-    'cpa': "Cost Per Acquisition (Cost / Conversions).",
-    'ctr': "Click Through Rate (Clicks / Impressions).",
-    'roas': "Return on Ad Spend (Conversion Value / Cost)."
+    'winning_creatives': "Number of ads that graduated from 'Testing' (Spent > Threshold).",
+    'slop': "Number of ads that failed to launch or barely spent (Spent < Threshold). Wasted production effort.",
+    'ipm': "Installs Per Mille. A measure of creative 'hook' power. (Installs / Impressions * 1000).",
+    'cpa': "Cost Per Action. Spend / Conversions.",
+    'cpm': "Cost Per Mille. Cost of 1,000 impressions.",
+    'ctr': "Click Through Rate.",
+    'cpc': "Cost Per Click.",
+    'roas': "Return on Ad Spend.",
+    'correlation': "Score from -1 to +1. \n+1: Velocity Improves Metric. \n-1: Velocity Hurts Metric.",
+    'lifespan': "The number of days between an ad's first impression and its last impression.",
+    'retention': "The percentage of ads that are still running X days after they were launched."
 }
 
-st.title("⚡ Google Ads Creative Analyst")
-st.markdown("Automated strategic analysis to understand **Velocity**, **Fatigue**, and **Creative Efficiency**.")
+# --- PRIVACY NOTICE ---
+st.info("""
+    **🔒 Privacy & Data Security:** This tool processes data **locally in your browser session**. 
+    No data is saved to any server. Closing this tab deletes all data permanently.
+""")
 
-# --- DATA LOADING & ROBUST PREPROCESSING ---
-@st.cache_data
+st.title("⚡ Creative Strategy Analytics")
+
+# --- INSTRUCTIONS EXPANDER ---
+with st.expander("📝 How to export data from Meta Ads (Read this first!)", expanded=False):
+    st.markdown("""
+    1. Go to **Ads Manager** -> **Reports** -> **Export Table Data**.
+    2. **Breakdown:** Select **"Day"** (Under Time).
+    3. **Level:** Select **"Ad"**.
+    4. **Columns:** Ad ID, Reporting Starts, Amount Spent, Impressions, Link Clicks + All KPIs.
+    """)
+
+# --- HELPER FUNCTIONS ---
 def load_data(file):
-    # STEP 1: Smart Header Detection (Skip junk rows)
-    try:
-        file.seek(0)
-        content = file.read().decode('utf-8').splitlines()
-        header_row_index = 0
-        for i, line in enumerate(content):
-            if 'Campaign' in line and 'Cost' in line:
-                header_row_index = i
-                break
-        file.seek(0)
-        df = pd.read_csv(file, skiprows=header_row_index)
-    except Exception:
-        file.seek(0)
-        df = pd.read_csv(file)
-
-    # STEP 2: Cleaning
-    df.columns = df.columns.str.strip()
+    df = pd.read_csv(file)
+    df.columns = [c.lower().strip() for c in df.columns]
     
-    # Drop "Total" row if exists
-    if 'Campaign' in df.columns:
-        df = df[df['Campaign'] != 'Total']
+    date_cols = [c for c in df.columns if 'date' in c or 'start' in c]
+    if not date_cols: return None, None, None, None, None, None, None, None
+    date_col = date_cols[0]
+    df[date_col] = pd.to_datetime(df[date_col])
     
-    # Convert Dates
-    if 'Day' in df.columns:
-        df['Day'] = pd.to_datetime(df['Day'])
+    spend_col = next((c for c in df.columns if 'amount' in c or 'spend' in c), None)
+    imps_col = next((c for c in df.columns if 'impression' in c), None)
+    clicks_col = next((c for c in df.columns if 'link click' in c or 'clicks' in c), None)
+    ad_id_col = next((c for c in df.columns if 'ad id' in c), None)
+    installs_col = next((c for c in df.columns if 'install' in c), None)
+    if not installs_col: installs_col = next((c for c in df.columns if 'result' in c), None)
+    value_col = next((c for c in df.columns if 'value' in c or 'revenue' in c), None)
     
-    # Numeric Conversions
-    cols_to_clean = ['Cost', 'Impr.', 'Clicks', 'Conversions', 'Ctr', 'Cost / conv.', 'Conv. value']
-    for col in cols_to_clean:
-        if col in df.columns:
-            if df[col].dtype == object:
-                df[col] = df[col].astype(str).str.replace(',', '').str.replace('%', '')
-            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
+    exclude = [date_col, spend_col, imps_col, clicks_col, ad_id_col, installs_col, value_col, 'reporting starts', 'reporting ends', 'ad name', 'ad set name', 'campaign name']
+    numeric_candidates = df.select_dtypes(include=[np.number]).columns.tolist()
+    extra_metrics = [c for c in numeric_candidates if c not in exclude and 'id' not in c and 'date' not in c]
 
-    # STEP 3: FORCE CALCULATE DERIVED METRICS
-    if 'Clicks' in df.columns and 'Impr.' in df.columns:
-        df['Ctr'] = (df['Clicks'] / df['Impr.'].replace(0, 1)) * 100
-    
-    if 'Cost' in df.columns and 'Conversions' in df.columns:
-        df['Cost / conv.'] = df['Cost'] / df['Conversions'].replace(0, 1)
-        df['Cost / conv.'] = df['Cost / conv.'].replace([np.inf, -np.inf], 0)
+    # Determine Main Conversion Name for Text Logic
+    conversion_name = "Action"
+    if installs_col: conversion_name = "Install"
+    elif value_col: conversion_name = "Purchase"
+    elif len(extra_metrics) > 0: conversion_name = extra_metrics[0].replace('_', ' ').title()
 
-    if 'Cost' in df.columns and 'Conv. value' in df.columns:
-        df['ROAS'] = df['Conv. value'] / df['Cost'].replace(0, 1)
-    else:
-        df['ROAS'] = 0
+    return df, date_col, spend_col, imps_col, installs_col, clicks_col, value_col, ad_id_col, extra_metrics, conversion_name
 
-    # STEP 4: INFER LAUNCH DATES
-    if 'Ad ID' in df.columns and 'Day' in df.columns:
-        # Find earliest date for each Ad ID
-        launch_dates = df.groupby('Ad ID')['Day'].min().reset_index()
-        launch_dates.rename(columns={'Day': 'launch_date'}, inplace=True)
-        
-        df = df.merge(launch_dates, on='Ad ID', how='left')
-        df['ad_age_days'] = (df['Day'] - df['launch_date']).dt.days
-        
-        # Categorize Age
-        df['Freshness'] = df['ad_age_days'].apply(lambda x: 'Fresh (<21d)' if x < 21 else 'Fatigued (>21d)')
-        
-        # Weekly Grouping for Velocity
-        df['week_start'] = df['Day'].dt.to_period('W-MON').apply(lambda r: r.start_time)
+def categorize_age(days):
+    if days <= 30: return '1. New (<1 Mo)'
+    elif days <= 90: return '2. Recent (1-3 Mo)'
+    elif days <= 180: return '3. Mature (3-6 Mo)'
+    elif days <= 365: return '4. Vintage (6 Mo - 1 Yr)'
+    else: return '5. Legacy (1 Yr+)'
 
-    return df
+def color_delta(val, metric_name):
+    if pd.isna(val): return ''
+    lower_is_better = any(x in metric_name.upper() for x in ['CPA', 'CPC', 'CPM', 'COST', 'CP_'])
+    # Bolt Green for good, Red for bad
+    color = BOLT_GREEN if (val < 0 and lower_is_better) or (val > 0 and not lower_is_better) else BOLT_RED
+    return f'color: {color}; font-weight: bold;'
 
-# --- MAIN APP LOGIC ---
-uploaded_file = st.file_uploader("Upload Google Ads CSV", type=['csv'])
+# --- MAIN APP ---
+uploaded_file = st.sidebar.file_uploader("Upload CSV File", type=['csv'])
 
 if uploaded_file is not None:
-    # Load
-    try:
-        df = load_data(uploaded_file)
-        st.success("✅ Data Processed Successfully")
+    raw_df, date_col, spend_col, imps_col, installs_col, clicks_col, value_col, ad_id_col, extra_metrics, main_conv_name = load_data(uploaded_file)
+    
+    if raw_df is not None and spend_col and ad_id_col:
+        st.sidebar.success("✅ Data Loaded Successfully")
         
-        # Validation
-        required = ['Ad ID', 'Day', 'Cost', 'Conversions']
-        if not all(col in df.columns for col in required):
-            st.error(f"Missing columns: {set(required) - set(df.columns)}")
-            st.stop()
+        # --- SIDEBAR SETTINGS ---
+        st.sidebar.markdown("---")
+        st.sidebar.header("⚙️ Settings & Guardrails")
+        min_spend_global = st.sidebar.number_input("Global Min Spend Filter (€)", value=0)
+        meaningful_spend = st.sidebar.number_input("Meaningful Spend Threshold (€)", value=50)
+        
+        # --- PROCESSING ---
+        numeric_cols_all = raw_df.select_dtypes(include=[np.number]).columns.tolist()
+        if ad_id_col in numeric_cols_all: numeric_cols_all.remove(ad_id_col)
+            
+        creative_agg = raw_df.groupby(ad_id_col).agg({date_col: ['min', 'max'], **{c:'sum' for c in numeric_cols_all}}).reset_index()
+        creative_agg.columns = [col[0] if col[1] == '' else f"{col[0]}_{col[1]}" if col[0] == date_col else col[0] for col in creative_agg.columns]
+        creative_agg.rename(columns={f'{date_col}_min': 'launch_date', f'{date_col}_max': 'last_date', spend_col: 'lifetime_spend'}, inplace=True)
+        creative_agg['lifespan_days'] = (creative_agg['last_date'] - creative_agg['launch_date']).dt.days + 1
+        
+        raw_df = raw_df[raw_df[spend_col] > min_spend_global]
+        raw_df['week_start'] = raw_df[date_col].dt.to_period('W-MON').apply(lambda r: r.start_time)
+        weekly_metrics = raw_df.groupby('week_start')[numeric_cols_all].sum().reset_index()
+        
+        creative_agg['launch_week'] = creative_agg['launch_date'].dt.to_period('W-MON').apply(lambda r: r.start_time)
+        weekly_new_creatives = creative_agg.groupby('launch_week')[ad_id_col].count().reset_index()
+        weekly_new_creatives.columns = ['week_start', 'new_creatives_count']
+        
+        analysis_df = pd.merge(weekly_metrics, weekly_new_creatives, on='week_start', how='left').fillna(0)
+        
+        # --- BUILD METRICS ---
+        analysis_df['CPM'] = (analysis_df[spend_col] / analysis_df[imps_col]) * 1000
+        analysis_df['CPC'] = analysis_df[spend_col] / analysis_df[clicks_col]
+        if clicks_col and imps_col: analysis_df['CTR'] = (analysis_df[clicks_col] / analysis_df[imps_col]) * 100
+        available_metrics = ['CPM', 'CPC', 'CTR']
+        if installs_col:
+            analysis_df['CPA'] = analysis_df[spend_col] / analysis_df[installs_col]
+            analysis_df['IPM'] = (analysis_df[installs_col] / analysis_df[imps_col]) * 1000
+            available_metrics.extend(['CPA', 'IPM'])
+        if value_col:
+            analysis_df['ROAS'] = analysis_df[value_col] / analysis_df[spend_col]
+            available_metrics.append('ROAS')
+        for m in extra_metrics:
+            clean = m.replace('_', ' ').title()
+            analysis_df[clean] = analysis_df[m]
+            available_metrics.append(clean)
+            cp_name = f"Cost Per {clean}"
+            analysis_df[cp_name] = analysis_df.apply(lambda r: r[spend_col] / r[m] if r[m] > 0 else 0, axis=1)
+            available_metrics.append(cp_name)
 
-    except Exception as e:
-        st.error(f"Error: {e}")
-        st.stop()
+        analysis_df = analysis_df[analysis_df[spend_col] > 0]
+        avg_cpm = analysis_df['CPM'].mean()
 
-    # --- SIDEBAR FILTERS ---
-    st.sidebar.header("⚙️ Settings")
-    if 'Campaign' in df.columns:
-        camps = st.sidebar.multiselect("Filter Campaign", df['Campaign'].unique(), default=df['Campaign'].unique())
-        df = df[df['Campaign'].isin(camps)]
+        # --- SIDEBAR CALCULATOR ---
+        st.sidebar.markdown("---")
+        st.sidebar.subheader("🧮 Budget vs. Velocity Calculator")
+        user_budget = st.sidebar.number_input("Monthly Budget (€)", value=5000)
+        test_imps = st.sidebar.number_input("Impressions to test 1 Ad", value=4000)
+        cost_to_test_one = (test_imps / 1000) * avg_cpm
+        max_tests = user_budget / cost_to_test_one if cost_to_test_one > 0 else 0
+        st.sidebar.info(f"At your CPM of €{avg_cpm:.2f}, it costs **€{cost_to_test_one:.2f}** to test one ad.\n\n👉 **Capacity:** You can test ~{int(max_tests)} ads/month.")
 
-    min_spend = st.sidebar.number_input("Min Spend to analyze Ad (€)", value=10)
-    
-    st.divider()
+        # --- 1. RHYTHM ---
+        st.header("1. Creative Pulse & Consistency")
+        st.caption("Are we launching consistently? Consistent launches prevent ad fatigue and keep performance stable.")
+        
+        launch_dates = sorted(creative_agg['launch_date'].unique())
+        drought_start, drought_end, max_launch_gap = None, None, 0
+        if len(launch_dates) > 1:
+            date_diffs = pd.Series(launch_dates).diff().dt.days.dropna()
+            avg_launch_gap = date_diffs.mean()
+            diff_values = date_diffs.values
+            max_idx = np.argmax(diff_values)
+            max_launch_gap = diff_values[max_idx]
+            drought_end = launch_dates[max_idx + 1]
+            drought_start = launch_dates[max_idx]
+        else: avg_launch_gap = 0
 
-    # =========================================================
-    # SECTION 1: RHYTHM & VELOCITY
-    # =========================================================
-    st.header("1. Creative Pulse (Rhythm)")
-    st.caption("Are you launching consistently? Consistency is the #1 driver of account growth.")
-
-    # 1. Calculate Launch Gaps
-    unique_launches = sorted(df['launch_date'].unique())
-    
-    if len(unique_launches) > 1:
-        date_diffs = pd.Series(unique_launches).diff().dt.days.dropna()
-        avg_gap = date_diffs.mean()
-        max_gap = date_diffs.max()
-    else:
-        avg_gap = 0
-        max_gap = 0
-
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Unique Launch Days", len(unique_launches))
-    col2.metric("Avg Days Between Launches", f"{avg_gap:.1f} days", help=tooltips['launch_gap'])
-    col3.metric("Longest Drought", f"{max_gap:.0f} days", help=tooltips['drought'])
-
-    # Analyst Note
-    txt_rhythm = f"💡 **Analyst Note:** Your average launch gap is **{avg_gap:.1f} days**."
-    if avg_gap <= 7:
-        txt_rhythm += " 🏆 **Elite Consistency:** You are launching weekly. This keeps creative fatigue away."
-    elif avg_gap <= 14:
-        txt_rhythm += " ✅ **Good Rhythm:** Launching every two weeks is sustainable."
-    else:
-        txt_rhythm += " ⚠️ **Inconsistent:** Irregular testing makes performance unpredictable. Aim for <14 days."
-    
-    if max_gap > 30:
-         txt_rhythm += f"<br><br>🚨 **Risk Alert:** You went **{max_gap} days** without a single launch. Accounts often crash after long pauses."
-
-    st.markdown(f'<div class="insight-box">{txt_rhythm}</div>', unsafe_allow_html=True)
-
-    st.divider()
-
-    # =========================================================
-    # SECTION 2: PORTFOLIO COMPOSITION
-    # =========================================================
-    st.header("2. Spend Composition: Fresh vs. Fatigued")
-    st.caption("How much of your budget goes to testing new ideas (<21 Days) vs. running old winners?")
-
-    # Group spend by week and freshness
-    comp_df = df.groupby(['week_start', 'Freshness'])['Cost'].sum().reset_index()
-    
-    # Calculate Fresh Share
-    total_spend = df['Cost'].sum()
-    fresh_spend = df[df['Freshness'] == 'Fresh (<21d)']['Cost'].sum()
-    fresh_share = (fresh_spend / total_spend) * 100 if total_spend > 0 else 0
-
-    # Visualization
-    fig_comp = px.bar(comp_df, x='week_start', y='Cost', color='Freshness', 
-                      title="Weekly Spend by Creative Age",
-                      # BOLT COLOR MAPPING
-                      color_discrete_map={'Fresh (<21d)': BOLT_GREEN, 'Fatigued (>21d)': BOLT_DARK_GREEN})
-    
-    # Update Chart Fonts for Branding
-    fig_comp.update_layout(font_family="Inter", title_font_family="Inter", title_font_weight=600)
-    st.plotly_chart(fig_comp, use_container_width=True)
-
-    # Analyst Note
-    txt_comp = f"💡 **Analyst Note:** **{fresh_share:.1f}%** of your total spend is on Fresh ads."
-    if fresh_share > 50:
-        txt_comp += " **High Volatility:** You are spending mostly on unproven ads. Expect CPA swings."
-    elif fresh_share < 15:
-        txt_comp += " **Stagnation Risk:** You are relying heavily on old ads. If they die, your account crashes."
-    else:
-        txt_comp += " **Healthy Balance:** You are mixing stability (old ads) with testing (new ads)."
-    
-    st.markdown(f'<div class="insight-box">{txt_comp}</div>', unsafe_allow_html=True)
-
-    st.divider()
-
-    # =========================================================
-    # SECTION 3: OLD VS NEW
-    # =========================================================
-    st.header("3. Performance: Old vs. New")
-    st.caption("Comparing aggregate performance. Do new ads beat the old winners?")
-
-    # Group Data
-    perf_comp = df.groupby('Freshness').agg({
-        'Cost': 'sum',
-        'Conversions': 'sum',
-        'Impr.': 'sum',
-        'Clicks': 'sum'
-    }).reset_index()
-
-    # Calculate Metrics
-    perf_comp['CPA'] = perf_comp['Cost'] / perf_comp['Conversions'].replace(0, 1)
-    perf_comp['CTR'] = (perf_comp['Clicks'] / perf_comp['Impr.'].replace(0, 1)) * 100
-    
-    # Display Table with Deltas
-    fresh_row = perf_comp[perf_comp['Freshness'] == 'Fresh (<21d)'].iloc[0] if not perf_comp[perf_comp['Freshness'] == 'Fresh (<21d)'].empty else None
-    old_row = perf_comp[perf_comp['Freshness'] == 'Fatigued (>21d)'].iloc[0] if not perf_comp[perf_comp['Freshness'] == 'Fatigued (>21d)'].empty else None
-
-    if fresh_row is not None and old_row is not None:
         c1, c2, c3 = st.columns(3)
+        c1.metric("Unique Launch Days", len(launch_dates), help=tooltips['launch_days'])
+        c2.metric("Avg Days Between Launches", f"{avg_launch_gap:.1f} days", help=tooltips['avg_gap'])
+        c3.metric("Longest Drought", f"{max_launch_gap:.0f} days", help=tooltips['drought'])
         
-        # CPA Logic
-        cpa_delta = ((fresh_row['CPA'] - old_row['CPA']) / old_row['CPA']) * 100
-        c1.metric("Fresh CPA", f"${fresh_row['CPA']:.2f}", f"{cpa_delta:+.1f}% vs Old", delta_color="inverse")
-        
-        # CTR Logic
-        ctr_delta = ((fresh_row['CTR'] - old_row['CTR']) / old_row['CTR']) * 100
-        c2.metric("Fresh CTR", f"{fresh_row['CTR']:.2f}%", f"{ctr_delta:+.1f}% vs Old")
-        
-        # Spend Share
-        c3.metric("Fresh Spend", f"${fresh_row['Cost']:.0f}")
-
-        # Insight with Simpson's Paradox Logic
-        if cpa_delta < 0:
-            st.markdown('<div class="insight-box">✅ **Great Testing:** Your NEW ads are cheaper (CPA) than your old ads. You have found winners. Scale them!</div>', unsafe_allow_html=True)
+        # New "Always On" Analyst Note for Rhythm
+        txt_rhythm = f"💡 <b>Analyst Note:</b> Your average launch gap is <b>{avg_launch_gap:.1f} days</b>."
+        if avg_launch_gap <= 7:
+            txt_rhythm += " 🏆 <b>Elite Consistency:</b> You are launching weekly. This is the #1 driver of account growth."
+        elif avg_launch_gap <= 14:
+            txt_rhythm += " ✅ <b>Good Rhythm:</b> Launching every two weeks is a healthy, sustainable cadence."
         else:
+            txt_rhythm += " ⚠️ <b>Inconsistent:</b> Irregular testing gaps make performance unpredictable. Try to launch at least every 14 days."
+        
+        if max_launch_gap > 30:
+            st.warning(f"⚠️ Stability Risk: You went {max_launch_gap:.0f} days without launching a single ad. \n\n**Why this matters:** Ad performance naturally decays over time. If you pause testing for too long, you have no new winners to replace the dying ones, leading to a sudden performance crash. \n\n**Target State:** Aim to launch at least one new test batch every 7 days.")
+        
+        st.markdown(f"<div class='insight-box'>{txt_rhythm}</div>", unsafe_allow_html=True)
+
+        # --- 2. COMPOSITION ---
+        st.markdown("---")
+        st.header("2. Spend Composition: Fresh vs. Fatigued")
+        st.caption("How much of your budget goes to testing new ideas vs. running old winners?")
+        
+        raw_w_launch = pd.merge(raw_df, creative_agg[[ad_id_col, 'launch_date']], on=ad_id_col, how='left')
+        raw_w_launch['spend_age_days'] = (raw_w_launch[date_col] - raw_w_launch['launch_date']).dt.days
+        raw_w_launch['Freshness'] = raw_w_launch['spend_age_days'].apply(lambda x: 'Fresh (<21d)' if x < 21 else 'Fatigued (>21d)')
+        
+        comp_df = raw_w_launch.groupby(['week_start', 'Freshness'])[spend_col].sum().reset_index()
+        fresh_only = raw_w_launch[raw_w_launch['Freshness'] == 'Fresh (<21d)']
+        
+        active_fresh_count = fresh_only.groupby('week_start')[ad_id_col].nunique().reset_index()
+        all_weeks = pd.DataFrame({'week_start': comp_df['week_start'].unique()})
+        active_fresh_count = pd.merge(all_weeks, active_fresh_count, on='week_start', how='left').fillna(0).sort_values('week_start')
+
+        fig_dual = go.Figure()
+        # Bolt Colors: Dark Green for Fatigued, Bolt Green for Fresh
+        for status, color in [('Fatigued (>21d)', BOLT_DARK_GREEN), ('Fresh (<21d)', BOLT_GREEN)]:
+            subset = comp_df[comp_df['Freshness'] == status]
+            fig_dual.add_trace(go.Bar(x=subset['week_start'].astype(str), y=subset[spend_col], name=f"Spend: {status}", marker_color=color))
+        
+        fig_dual.add_trace(go.Scatter(x=active_fresh_count['week_start'].astype(str), y=active_fresh_count[ad_id_col], name="Active Fresh Ads (Count)", yaxis='y2', mode='lines+markers', line=dict(color='black', width=3)))
+        
+        if drought_start and drought_end and max_launch_gap > 14:
+            fig_dual.add_vrect(x0=drought_start, x1=drought_end, fillcolor="red", opacity=0.15, layer="below", line_width=0, annotation_text="Longest Drought", annotation_position="top left")
+        
+        fig_dual.update_layout(barmode='stack', title='Weekly Spend Composition + Fresh Ad Volume', yaxis=dict(title='Spend (€)'), yaxis2=dict(title='Count of Active Fresh Ads', overlaying='y', side='right', showgrid=False), legend=dict(orientation="h", y=1.1), hovermode="x unified", font_family="Inter")
+        st.plotly_chart(fig_dual, config={'displayModeBar': False, 'responsive': True})
+
+        fresh_spend_share = raw_w_launch[raw_w_launch['Freshness'] == 'Fresh (<21d)'][spend_col].sum() / raw_w_launch[spend_col].sum() * 100
+        drought_msg = ""
+        if drought_start and drought_end and max_launch_gap > 14:
+            mask_during = (raw_df[date_col] >= drought_start) & (raw_df[date_col] < drought_end)
+            mask_after = (raw_df[date_col] >= drought_end) & (raw_df[date_col] <= (drought_end + pd.Timedelta(days=14)))
+            data_during, data_after = raw_df[mask_during], raw_df[mask_after]
+            if not data_during.empty and not data_after.empty:
+                metric_to_check = f"Cost Per {main_conv_name}"
+                
+                # Manual Check based on available columns
+                def get_cost_per_main(d):
+                    convs = 0
+                    if installs_col: convs = d[installs_col].sum()
+                    elif value_col: convs = d[value_col].sum() > 0
+                    elif len(extra_metrics) > 0: convs = d[extra_metrics[0]].sum()
+                    if convs > 0: return d[spend_col].sum() / convs
+                    return 0
+
+                val_d = get_cost_per_main(data_during)
+                val_a = get_cost_per_main(data_after)
+                
+                if val_d > 0:
+                    diff_pct = ((val_a - val_d) / val_d) * 100
+                    direction = "improved (dropped)" if diff_pct < 0 else "worsened (increased)"
+                    drought_msg = f"<br>⚠️ <b>Drought Analysis:</b> During the drought ({drought_start.strftime('%b %d')} - {drought_end.strftime('%b %d')}), your <b>{metric_to_check}</b> was <b>{val_d:.2f}</b>. After launches resumed, it <b>{direction} by {abs(diff_pct):.1f}%</b> to <b>{val_a:.2f}</b>."
+        
+        st.markdown(f"<div class='insight-box'>💡 <b>Analyst Note:</b> Over the selected period, <b>{fresh_spend_share:.1f}%</b> of your total spend went to Fresh ads. {drought_msg}</div>", unsafe_allow_html=True)
+
+        # --- 3. VELOCITY ---
+        st.markdown("---")
+        st.header("3. How Velocity Impacts Metrics")
+        st.caption("This matrix helps you understand if launching MORE ads actually helps or hurts your KPIs.")
+        c1, c2 = st.columns([2, 1])
+        with c1: st.write("")
+        with c2: lag_weeks = st.radio("Lag", options=[0, 1, 2, 3, 4, 5, 6, 7, 8], horizontal=True, label_visibility="collapsed", index=1, key="vel_lag")
+
+        corr_data = []
+        for m in available_metrics:
+            tmp = analysis_df.dropna(subset=['new_creatives_count', m]).copy()
+            tmp['lag'] = tmp['new_creatives_count'].shift(lag_weeks)
+            tmp = tmp.dropna()
+            if len(tmp) > 2:
+                corr = tmp['lag'].corr(tmp[m])
+                lower_is_better = any(x in m.upper() for x in ['CPA', 'CPC', 'CPM', 'COST', 'CP_'])
+                impact = "Good" if (corr < 0 and lower_is_better) or (corr > 0 and not lower_is_better) else "Bad"
+                corr_data.append({'Metric': m, 'Correlation': corr, 'Impact': impact})
+        
+        if corr_data:
+            corr_df = pd.DataFrame(corr_data).sort_values('Correlation', ascending=False)
+            fig_corr = px.bar(corr_df, x='Correlation', y='Metric', color='Impact', title="Velocity Impact Matrix", 
+                              color_discrete_map={'Good': BOLT_GREEN, 'Bad': BOLT_RED}, orientation='h')
+            fig_corr.add_vline(x=0, line_width=1, line_color="black")
+            fig_corr.update_layout(font_family="Inter")
+            st.plotly_chart(fig_corr, config={'displayModeBar': False, 'responsive': True})
+            
+            # New "Always On" Velocity Insight
+            best_corr = corr_df[corr_df['Impact'] == 'Good'].iloc[0] if not corr_df[corr_df['Impact'] == 'Good'].empty else None
+            txt_vel = "💡 <b>Analyst Note:</b> "
+            if best_corr is not None and abs(best_corr['Correlation']) > 0.3:
+                txt_vel += f"Velocity is a strong lever for <b>{best_corr['Metric']}</b> (Corr: {best_corr['Correlation']:.2f}). Launching more ads tends to improve it."
+            else:
+                txt_vel += "⚖️ <b>Velocity Neutral:</b> Increasing launch volume doesn't drastically swing your metrics right now. Your account is stable."
+            st.markdown(f"<div class='insight-box'>{txt_vel}</div>", unsafe_allow_html=True)
+        
+        st.subheader("Deep Dive")
+        vel_metric_choice = st.selectbox("Select Metric to Visualize:", available_metrics, index=0)
+        valid_vel = analysis_df.dropna(subset=['new_creatives_count', vel_metric_choice]).copy()
+        valid_vel['lag'] = valid_vel['new_creatives_count'].shift(lag_weeks)
+        valid_vel = valid_vel.dropna()
+        fig_v = go.Figure()
+        fig_v.add_trace(go.Bar(x=valid_vel['week_start'], y=valid_vel['lag'], name='New Creatives', marker_color='rgba(12, 44, 28, 0.3)', yaxis='y'))
+        fig_v.add_trace(go.Scatter(x=valid_vel['week_start'], y=valid_vel[vel_metric_choice], name=vel_metric_choice, mode='lines+markers', line=dict(color=BOLT_GREEN, width=3), yaxis='y2'))
+        fig_v.update_layout(title=f'Velocity vs {vel_metric_choice}', yaxis=dict(title='New Ads'), yaxis2=dict(title=vel_metric_choice, overlaying='y', side='right'), font_family="Inter")
+        st.plotly_chart(fig_v, config={'displayModeBar': False, 'responsive': True})
+
+        # --- 4. COST OF INACTION ---
+        st.markdown("---")
+        st.header("4. The Cost of Inaction")
+        st.caption("We compare weeks where you launched ads vs. weeks where you did nothing to calculate the 'Price of Silence'.")
+        
+        valid_vel['Velocity_Bucket'] = valid_vel['lag'].apply(lambda x: 'Active' if x > 0 else 'Quiet')
+        impact_grp = valid_vel.groupby('Velocity_Bucket')[available_metrics].mean().reset_index()
+        
+        if len(impact_grp) == 2:
+            act_row = impact_grp[impact_grp['Velocity_Bucket'] == 'Active'].iloc[0]
+            quiet_row = impact_grp[impact_grp['Velocity_Bucket'] == 'Quiet'].iloc[0]
+            
+            for i in range(0, len(available_metrics), 5):
+                cols = st.columns(len(available_metrics[i:i+5]))
+                for j, m in enumerate(available_metrics[i:i+5]):
+                    av, qv = act_row[m], quiet_row[m]
+                    diff = ((av - qv) / qv) * 100 if qv != 0 else 0
+                    lower = any(x in m.upper() for x in ['CPA', 'CPC', 'CPM', 'COST'])
+                    d_col = "inverse" if lower else "normal"
+                    with cols[j]: st.metric(label=m, value=f"{av:,.2f}", delta=f"{diff:+.1f}% vs Quiet", delta_color=d_col)
+            
+            main_cost_metric = f"Cost Per {main_conv_name}" if f"Cost Per {main_conv_name}" in available_metrics else 'CPM'
+            if main_cost_metric in available_metrics:
+                act_m = act_row[main_cost_metric]
+                quiet_m = quiet_row[main_cost_metric]
+                if act_m > 0:
+                    diff_m = ((quiet_m - act_m) / act_m) * 100
+                    msg = f"📉 <b>The Price of Silence:</b> When you stop launching, your <b>{main_cost_metric}</b> increases by <b>{diff_m:.1f}%</b>." if quiet_m > act_m else f"⚖️ <b>Stability:</b> Your {main_cost_metric} remains stable during quiet weeks."
+                    st.markdown(f"<div class='insight-box'>{msg}</div>", unsafe_allow_html=True)
+
+        # --- 5. WINNING CREATIVES ---
+        st.markdown("---")
+        st.header("5. Winning Creatives & Efficiency")
+        st.caption("Are we producing winners or wasting budget on 'Slop'? (Slop = Ads that spent < Threshold).")
+        
+        total_ads = len(creative_agg)
+        if total_ads > 0:
+            winners = creative_agg[creative_agg['lifetime_spend'] >= meaningful_spend]
+            slop = creative_agg[creative_agg['lifetime_spend'] < meaningful_spend]
+            win_pct = (len(winners)/total_ads)*100
+            slop_pct = (len(slop)/total_ads)*100
+            slop_spend = slop['lifetime_spend'].sum()
+            
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Total Ads", total_ads)
+            c2.metric("Winners", f"{len(winners)} ({win_pct:.1f}%)", help=tooltips['winning_creatives'])
+            
+            slop_delta_color = "inverse" # Red if high
+            c3.metric("Slop", f"{len(slop)}", delta=f"{slop_pct:.1f}% Rate", delta_color=slop_delta_color, help=tooltips['slop'])
+            
+            txt = f"💡 <b>Analyst Note:</b> Your Win Rate is {win_pct:.1f}%."
+            txt += " High failure rate." if win_pct < 10 else " Efficient testing." if win_pct > 30 else ""
+            txt += f" <br>💸 <b>Wasted Spend:</b> <b>€{slop_spend:,.0f}</b> spent on 'Slop'."
+            st.markdown(f"<div class='insight-box'>{txt}</div>", unsafe_allow_html=True)
+
+        # --- 6. AGE DISTRIBUTION ---
+        st.markdown("---")
+        st.header("6. Ad Age Distribution")
+        st.caption("What represents your 'Spend Portfolio'? Do you rely on New, Mature, or Vintage ads?")
+        
+        raw_w_launch['Dynamic_Age_Bucket'] = raw_w_launch['spend_age_days'].apply(categorize_age)
+        bucket_spend = raw_w_launch.groupby('Dynamic_Age_Bucket')[spend_col].sum().reset_index()
+        total_spend = bucket_spend[spend_col].sum()
+        bucket_spend['% Spend'] = (bucket_spend[spend_col] / total_spend) * 100
+        
+        c1, c2 = st.columns([1, 2])
+        with c1: st.dataframe(bucket_spend.style.format({spend_col: '€{:.0f}', '% Spend': '{:.1f}%'}))
+        
+        # Use Bolt Green Gradient for pie chart
+        bolt_greens = [BOLT_DARK_GREEN, "#1E4F38", "#2A9C64", "#5CD694", "#E5F4EA"]
+        
+        with c2: st.plotly_chart(px.pie(bucket_spend, values=spend_col, names='Dynamic_Age_Bucket', title="Share of Spend by Age", color_discrete_sequence=bolt_greens), config={'displayModeBar': False, 'responsive': True})
+
+        vintage_spend = bucket_spend[bucket_spend['Dynamic_Age_Bucket'].str.contains('Vintage|Legacy', regex=True)]['% Spend'].sum()
+        new_spend = bucket_spend[bucket_spend['Dynamic_Age_Bucket'].str.contains('New', regex=True)]['% Spend'].sum()
+        
+        # IMPROVED LOGIC
+        txt_age = f"💡 <b>Analyst Note:</b>"
+        if vintage_spend > 50: 
+            txt_age += f" <b>Zombie Alert:</b> {vintage_spend:.1f}% of spend is on ads older than 6 months. This is risky; you rely too much on legacy winners."
+        elif new_spend > 60: 
+            txt_age += f" <b>Heavy Testing:</b> {new_spend:.1f}% of spend is on New ads (<1mo). This causes high volatility."
+        elif new_spend > 40: 
+            txt_age += f" <b>Aggressive Rotation:</b> {new_spend:.1f}% of spend is on New ads. This is higher than the ideal 20%, suggesting you are actively fighting creative fatigue or scaling hard."
+        elif vintage_spend < 15:
+            txt_age += f" <b>Low Stability:</b> Only {vintage_spend:.1f}% of spend is on ads >6 months old. You lack long-term 'Evergreen' assets."
+        else: 
+            txt_age += f" <b>Portfolio is Balanced:</b> You have a healthy mix of New Ads ({new_spend:.1f}% for testing) and Vintage Ads ({vintage_spend:.1f}% for stability)."
+            
+        st.markdown(f"<div class='insight-box'>{txt_age}</div>", unsafe_allow_html=True)
+
+        # --- 7. OLD VS NEW ---
+        st.markdown("---")
+        st.header("7. Performance: Old vs. New")
+        st.caption("Comparing aggregate performance of new ideas vs. old winners.")
+        
+        fresh_grp = raw_w_launch.groupby('Freshness')[numeric_cols_all].sum().reset_index()
+        
+        def get_val(df, m):
+            if m == 'CPM': return (df[spend_col]/df[imps_col])*1000
+            if m == 'CPC': return df[spend_col]/df[clicks_col]
+            if m == 'CTR': return (df[clicks_col]/df[imps_col])*100
+            if m == 'CPA' and installs_col: return df[spend_col]/df[installs_col]
+            if m == 'ROAS' and value_col: return df[value_col]/df[spend_col]
+            raw_match = next((x for x in extra_metrics if x.replace('_', ' ').title() == m), None)
+            if raw_match: return df[raw_match]
+            if "Cost Per" in m:
+                base = m.replace("Cost Per ", "")
+                raw = next((x for x in extra_metrics if x.replace('_', ' ').title() == base), None)
+                if raw: return df[spend_col]/df[raw]
+            return 0
+
+        deltas = []
+        for m in available_metrics:
+            try:
+                fr = float(get_val(fresh_grp[fresh_grp['Freshness'] == 'Fresh (<21d)'], m))
+                fa = float(get_val(fresh_grp[fresh_grp['Freshness'] == 'Fatigued (>21d)'], m))
+                if fa != 0:
+                    d = ((fr - fa)/fa)*100
+                    deltas.append({'Metric': m, 'Fresh': fr, 'Fatigued': fa, 'Delta %': d})
+            except: pass
+        
+        delta_df = pd.DataFrame(deltas)
+        st.dataframe(delta_df.style.format({'Fresh': '{:.2f}', 'Fatigued': '{:.2f}', 'Delta %': '{:+.1f}%'}).apply(lambda x: [color_delta(v, delta_df.iloc[i]['Metric']) for i, v in enumerate(x)], subset=['Delta %'], axis=0).set_table_styles([dict(selector="th", props=[("text-align", "center")]), dict(selector="td", props=[("text-align", "center")])]), use_container_width=True)
+
+        # Smart Paradox Explanation (Only if Paradox Exists)
+        paradox_detected = False
+        if not delta_df.empty:
+            for _, row in delta_df.iterrows():
+                is_cost = any(x in row['Metric'].upper() for x in ['CPA','COST','CPC','CPM'])
+                if (is_cost and row['Delta %'] > 0) or (not is_cost and row['Delta %'] < 0):
+                    paradox_detected = True
+                    break
+        
+        if paradox_detected:
             st.markdown("""
-            <div class="insight-box">
-            ℹ️ **Why is Fresh CPA higher? (The Survivor Bias)**<br>
-            It is normal for "Fresh" ads to have a higher CPA than "Fatigued" ads.
-            <br>
-            <b>Why?</b> "Fatigued" ads are simply the winners that survived. "Fresh" ads include both future winners AND failures that you haven't turned off yet.
-            <br>
-            <b>Action:</b> Don't panic. Just cut the losers in the Fresh bucket quickly.
+            <div class='insight-box'>
+                💡 <b>The "Simpson's Paradox" Explained:</b> You might see that launching new ads improves overall account performance (Section 3), yet this table shows that "Fresh" ads perform worse than "Fatigued" ads.
+                <br><br>
+                This is because <b>"Fatigued" ads are a list of Survivors.</b> They are the best creatives you've ever made. <b>"Fresh" ads are a mix of winners and losers.</b> You must accept lower average efficiency in the "Fresh" bucket to find the one unicorn that will eventually join the "Fatigued" bucket.
             </div>
             """, unsafe_allow_html=True)
-    else:
-        st.info("Not enough data in both buckets to compare.")
-
-    st.divider()
-
-    # =========================================================
-    # SECTION 4: THE DECAY CURVE
-    # =========================================================
-    st.header("4. The Decay Curve")
-    st.caption("How performance changes day-by-day after launch. Use this to find your 'Creative Half-Life'.")
-
-    metric_choice = st.selectbox("Select Metric for Decay:", ['Cost / conv.', 'Ctr', 'ROAS'], index=0)
-
-    # Group by Age Day
-    decay_df = df.groupby('ad_age_days').agg({
-        'Cost': 'sum', 
-        'Conversions': 'sum', 
-        'Clicks': 'sum', 
-        'Impr.': 'sum',
-        'Conv. value': 'sum' if 'Conv. value' in df.columns else 'count'
-    }).reset_index()
-
-    # Limit to first 60 days
-    decay_df = decay_df[decay_df['ad_age_days'] <= 60]
-
-    # Calc Metric
-    if metric_choice == 'Cost / conv.':
-        decay_df['y'] = decay_df['Cost'] / decay_df['Conversions'].replace(0, 1)
-        # Filter noise
-        decay_df = decay_df[decay_df['Conversions'] > 0]
-        title = "CPA ($) by Days Since Launch"
-    elif metric_choice == 'Ctr':
-        decay_df['y'] = (decay_df['Clicks'] / decay_df['Impr.']) * 100
-        title = "CTR (%) by Days Since Launch"
-    else: # ROAS
-        decay_df['y'] = decay_df['Conv. value'] / decay_df['Cost'].replace(0, 1)
-        title = "ROAS by Days Since Launch"
-
-    # Smooth Line
-    decay_df['y_smooth'] = decay_df['y'].rolling(window=7, min_periods=1).mean()
-
-    # Plot
-    fig_decay = px.line(decay_df, x='ad_age_days', y='y_smooth', title=title, markers=True)
-    
-    # BOLT BRANDING: DARK GREEN LINE
-    fig_decay.update_traces(line_color=BOLT_DARK_GREEN, line_width=3, marker_color=BOLT_GREEN)
-    fig_decay.update_layout(font_family="Inter", title_font_family="Inter")
-    
-    # Add Trendline logic
-    if len(decay_df) > 14:
-        start_val = decay_df['y_smooth'].iloc[0]
-        end_val = decay_df['y_smooth'].iloc[-1]
         
-        # Annotation for Day 14
-        fig_decay.add_vline(x=14, line_dash="dash", line_color=BOLT_GREEN, annotation_text="Day 14")
-        
-        st.plotly_chart(fig_decay, use_container_width=True)
+        ovn_metric_choice = st.selectbox("Compare Metric:", available_metrics, index=0, key="ovn_select")
+        eff_comp = raw_w_launch.groupby('Freshness')[numeric_cols_all].sum().reset_index()
+        eff_comp['val'] = eff_comp.apply(lambda row: float(get_val(pd.DataFrame([row]), ovn_metric_choice)), axis=1)
+        st.plotly_chart(px.bar(eff_comp, x='Freshness', y='val', color='Freshness', title=f"{ovn_metric_choice} Comparison", color_discrete_map={'Fresh (<21d)': BOLT_GREEN, 'Fatigued (>21d)': BOLT_DARK_GREEN}, text_auto='.2f'), config={'displayModeBar': False, 'responsive': True})
 
-        # Decay Insight
-        decay_pct = ((end_val - start_val) / start_val) * 100
-        
-        is_bad = (decay_pct > 0) if metric_choice == 'Cost / conv.' else (decay_pct < 0)
-        
-        txt_decay = f"💡 **Analyst Note:** From start to end (Day 60), your {metric_choice}"
-        if is_bad:
-            txt_decay += f" **worsened by {abs(decay_pct):.1f}%**."
-            st.markdown(f'<div class="warning-box">{txt_decay} Fatigue is real. Refresh creatives monthly.</div>', unsafe_allow_html=True)
-        else:
-            txt_decay += f" **improved by {abs(decay_pct):.1f}%**."
-            st.markdown(f'<div class="insight-box">{txt_decay} Your ads are "Evergreen" - they get better with time (algorithm learning).</div>', unsafe_allow_html=True)
-    else:
-        st.info("Not enough data history to plot decay.")
-
-    st.divider()
-
-    # =========================================================
-    # SECTION 5: GOOGLE SPECIFIC - FORMAT BATTLE
-    # =========================================================
-    st.header("5. Format Battle (Google Specific)")
-    st.caption("Which format gives the best ROI? Video, Image, or Text?")
-
-    if 'Ad type' in df.columns:
-        format_df = df.groupby('Ad type').agg({
-            'Cost': 'sum', 
-            'Conversions': 'sum', 
-            'Clicks': 'sum', 
-            'Impr.': 'sum'
-        }).reset_index()
-
-        format_df['CPA'] = format_df['Cost'] / format_df['Conversions'].replace(0, 1)
-        format_df['CTR'] = (format_df['Clicks'] / format_df['Impr.']) * 100
-        
-        # Remove low data rows
-        format_df = format_df[format_df['Cost'] > min_spend]
-        
-        # Define color sequence for multibar charts
-        bolt_palette = [BOLT_GREEN, BOLT_DARK_GREEN, "#5CD694", "#1E4F38", BOLT_BLACK]
-
-        col1, col2 = st.columns(2)
-        with col1:
-             fig_fmt_cpa = px.bar(format_df, x='Ad type', y='CPA', color='Ad type', 
-                                  title="Cost Per Acquisition (Lower is Better)",
-                                  color_discrete_sequence=bolt_palette)
-             fig_fmt_cpa.update_layout(font_family="Inter", title_font_family="Inter")
-             st.plotly_chart(fig_fmt_cpa, use_container_width=True)
-        with col2:
-             fig_fmt_ctr = px.bar(format_df, x='Ad type', y='CTR', color='Ad type', 
-                                  title="CTR (Higher is Better)",
-                                  color_discrete_sequence=bolt_palette)
-             fig_fmt_ctr.update_layout(font_family="Inter", title_font_family="Inter")
-             st.plotly_chart(fig_fmt_ctr, use_container_width=True)
-             
-        # Format Insight
-        best_format = format_df.sort_values('CPA').iloc[0]
-        st.markdown(f"""
-        <div class="insight-box">
-        🏆 **Winner:** <b>{best_format['Ad type']}</b> is your most efficient format with a CPA of <b>${best_format['CPA']:.2f}</b>.
-        <br>Strategy: Shift budget from high-CPA formats into {best_format['Ad type']}.
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.divider()
-
-    # =========================================================
-    # SECTION 6: EXECUTIVE REPORT CARD
-    # =========================================================
-    st.header("6. Executive Summary")
-    
-    score = 0
-    strengths = []
-    weaknesses = []
-
-    # 1. Check Rhythm
-    if avg_gap <= 10:
-        score += 1
-        strengths.append(f"**High Velocity:** Launching every {avg_gap:.1f} days.")
-    else:
-        weaknesses.append(f"**Low Velocity:** Too slow ({avg_gap:.1f} days). Aim for <10.")
-
-    # 2. Check Freshness
-    if 20 <= fresh_share <= 50:
-        score += 1
-        strengths.append("**Balanced Portfolio:** Healthy mix of testing vs. scaling.")
-    elif fresh_share < 10:
-        weaknesses.append("**Stale Account:** <10% spend on new ads.")
-
-    # 3. Check Trend
-    # Determine global CPA trend
-    if len(df) > 0:
-        global_cpa = df.groupby('week_start')['Cost'].sum() / df.groupby('week_start')['Conversions'].sum()
-        if len(global_cpa) > 1:
-            trend = global_cpa.iloc[-1] - global_cpa.iloc[0]
-            if trend < 0:
-                score += 1
-                strengths.append("**Costs Decreasing:** CPA is trending down over time.")
+        # Enhanced Hidden Insights (Always On)
+        if not delta_df.empty:
+            delta_df['Abs_Delta'] = delta_df['Delta %'].abs()
+            sig_devs = delta_df[delta_df['Abs_Delta'] > 20]
+            
+            insights_list = []
+            if not sig_devs.empty:
+                for _, row in sig_devs.iterrows():
+                    is_cost = any(x in row['Metric'].upper() for x in ['CPA','COST','CPC','CPM'])
+                    direction = "better" if (row['Delta %'] < 0 and is_cost) or (row['Delta %'] > 0 and not is_cost) else "worse"
+                    insights_list.append(f"<li><b>{row['Metric']}</b> is <b>{abs(row['Delta %']):.1f}% {direction}</b> on fresh ads.</li>")
+                st.markdown(f"<div class='insight-box'>👀 <b>Hidden Insights (Significant Deviations):</b><ul>{''.join(insights_list)}</ul></div>", unsafe_allow_html=True)
             else:
-                weaknesses.append("**Costs Rising:** CPA is trending up.")
+                st.markdown("<div class='insight-box'>✅ <b>Consistent Quality:</b> Fresh ads perform similarly to old ads across all metrics. No hidden volatility detected.</div>", unsafe_allow_html=True)
 
-    verdict = "💎 Elite" if score == 3 else "🚀 Strong" if score == 2 else "🚨 Needs Work"
-    
-    st.markdown(f"""
-    <div class="summary-box">
-        <h3>Verdict: {verdict} ({score}/3)</h3>
-        <p><strong>✅ Strengths:</strong></p>
-        <ul>{''.join([f'<li>{s}</li>' for s in strengths])}</ul>
-        <p><strong>⚠️ Action Items:</strong></p>
-        <ul>{''.join([f'<li>{w}</li>' for w in weaknesses])}</ul>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # =========================================================
-    # SECTION 7: METHODOLOGY & FAQ
-    # =========================================================
-    st.header("7. Methodology & FAQ")
-    st.caption("How we calculated these numbers.")
-
-    st.markdown("""
-    <div class="methodology-box">
-        <h4>📚 Data Processing Logic</h4>
-        <p><b>1. Launch Date Inference:</b><br>
-        Google Ads Reports do not natively export a "Launch Date" column. We calculate this by looking at your data and finding the <b>very first date</b> a specific Ad ID recorded an impression. This allows us to determine the "Age" of every ad.</p>
+        # --- 8. DECAY ---
+        st.markdown("---")
+        st.header("8. The Decay Curve")
+        st.caption("How long until performance drops? Use this to plan when to refresh your ads.")
+        decay_choice = st.selectbox("Select Metric:", available_metrics, index=0, key="decay_select")
         
-        <p><b>2. Fresh vs. Fatigued:</b><br>
-        We classify any ad launched within the last <b>21 days</b> as "Fresh". Anything older is "Fatigued" (or "Mature"). 
-        <i>Why 21 days?</i> In most accounts, 3 weeks is the standard learning phase. After that, an ad is usually stable.</p>
+        raw_w_launch['absolute_age'] = (raw_w_launch[date_col] - raw_w_launch['launch_date']).dt.days
+        life_df = raw_w_launch.groupby('absolute_age')[numeric_cols_all].sum().reset_index()
+        life_df['y'] = life_df.apply(lambda r: float(get_val(pd.DataFrame([r]), decay_choice)), axis=1)
+        life_df = life_df[life_df['absolute_age'] <= 60]
+        
+        # Max Drop Logic
+        drop_week = 21
+        max_drop_val = 0
+        if len(life_df) > 28:
+            for w in [7, 14, 21, 28, 35, 42]:
+                pre = life_df[(life_df['absolute_age'] >= w-7) & (life_df['absolute_age'] < w)]['y'].mean()
+                post = life_df[(life_df['absolute_age'] >= w) & (life_df['absolute_age'] < w+7)]['y'].mean()
+                if pre != 0:
+                    change = ((post - pre) / pre) * 100
+                    is_bad = (change > 0) if any(x in decay_choice.upper() for x in ['CPA','COST']) else (change < 0)
+                    if is_bad and abs(change) > max_drop_val:
+                        max_drop_val = abs(change)
+                        drop_week = w
 
-        <p><b>3. Velocity & Launch Gaps:</b><br>
-        We look at the unique dates where new ads appeared. The "Avg Launch Gap" is the average number of days between these dates. 
-        <i>Example:</i> If you launch on Monday and then next Monday, your gap is 7 days.</p>
+        # Visuals
+        fig_decay = px.line(life_df, x='absolute_age', y='y', title=f"{decay_choice} by Day", markers=True)
+        fig_decay.add_vline(x=drop_week, line_dash="dash", line_color=BOLT_GREEN, annotation_text=f"Max Drop (Day {drop_week})")
+        fig_decay.update_traces(line_color=BOLT_DARK_GREEN)
+        
+        # Advanced Analysis
+        early = life_df[life_df['absolute_age'] <= 7]['y'].mean()
+        mid = life_df[(life_df['absolute_age'] > 14) & (life_df['absolute_age'] <= 28)]['y'].mean()
+        late = life_df[(life_df['absolute_age'] > 30) & (life_df['absolute_age'] <= 60)]['y'].mean()
+        
+        lower_is_better = any(x in decay_choice.upper() for x in ['CPA', 'CPC', 'CPM', 'COST', 'CP_'])
+        analysis_txt = f"💡 <b>Deep Dive Analysis for {decay_choice}:</b><br>"
+        
+        # Check for Flatline
+        if life_df['y'].std() == 0 or len(life_df) < 5:
+             analysis_txt += "• <b>Insufficient Data:</b> The curve is flat or incomplete. Try selecting a higher-volume metric like CPM or CTR."
+        else:
+            analysis_txt += f"• The 🟢 <b>Green Dashed Line</b> marks <b>Day {drop_week}</b>, where we detect the steepest negative performance shift.<br>"
+            
+            if pd.notnull(early) and pd.notnull(mid) and early != 0:
+                early_change = ((mid - early) / early) * 100
+                is_early_bad = (early_change > 15) if lower_is_better else (early_change < -15)
+                if is_early_bad: 
+                    analysis_txt += f"• <b>Early Crash:</b> Performance degrades by <b>{abs(early_change):.1f}%</b> in the first month (Weak Hooks).<br>"
+                    fig_decay.add_annotation(x=4, y=early, text="Early Crash", showarrow=True, arrowhead=1)
+                else: 
+                    analysis_txt += f"• <b>Solid Start:</b> Stable performance in the first month.<br>"
 
-        <p><b>4. The Decay Curve:</b><br>
-        We align all ads to "Day 0" (their specific launch day) and average their performance. This removes seasonality (e.g., Black Friday) and shows the <b>true</b> performance degradation of your creative concepts over time.</p>
-    </div>
-    """, unsafe_allow_html=True)
+            if pd.notnull(mid) and pd.notnull(late) and mid != 0:
+                late_change = ((late - mid) / mid) * 100
+                is_late_bad = (late_change > 10) if lower_is_better else (late_change < -10)
+                if is_late_bad: 
+                    analysis_txt += f"• <b>Late Fatigue:</b> Performance worsens by <b>{abs(late_change):.1f}%</b> after Day 30."
+                    if lower_is_better and "CPM" in decay_choice: analysis_txt += " (Audience Saturation Likely)."
+                elif (late_change < -10 and lower_is_better) or (late_change > 10 and not lower_is_better):
+                    analysis_txt += f"• <b>Survivor Bias:</b> Metrics improve by <b>{abs(late_change):.1f}%</b> late-stage."
+                else:
+                    analysis_txt += f"• <b>High Endurance:</b> Performance holds steady late-stage."
 
+        st.plotly_chart(fig_decay, config={'displayModeBar': False, 'responsive': True})
+        st.markdown(f"<div class='insight-box'>{analysis_txt}</div>", unsafe_allow_html=True)
+
+        # --- 9. LIFESPAN ---
+        st.markdown("---")
+        st.header("9. Lifespan & Retention")
+        st.caption("How fast do we burn through concepts? The 'Half-Life' is when 50% of ads are paused.")
+        
+        avg_lifespan = creative_agg['lifespan_days'].mean()
+        winners_agg = creative_agg[creative_agg['lifetime_spend'] >= meaningful_spend]
+        avg_lifespan_winners = winners_agg['lifespan_days'].mean() if not winners_agg.empty else 0
+        active_now = len(creative_agg[creative_agg['last_date'] >= (raw_df[date_col].max() - pd.Timedelta(days=7))])
+        
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Avg Lifespan (All)", f"{avg_lifespan:.1f} days")
+        c2.metric("Avg Lifespan (Winners)", f"{avg_lifespan_winners:.1f} days")
+        c3.metric("Active Now", f"{active_now} / {len(creative_agg)}")
+        
+        ret_data = []
+        for t in range(61):
+            pct = (len(creative_agg[creative_agg['lifespan_days'] >= t])/len(creative_agg))*100 if len(creative_agg) > 0 else 0
+            ret_data.append({'Day': t, '%': pct})
+        ret_df = pd.DataFrame(ret_data)
+        
+        # Calculate Half-Life
+        half_life = "60+"
+        under_50 = ret_df[ret_df['%'] < 50]
+        if not under_50.empty: half_life = int(under_50.iloc[0]['Day'])
+        
+        fig_ret = px.line(ret_df, x='Day', y='%', title="Survival Curve").update_traces(line_color=BOLT_GREEN, fill='tozeroy')
+        fig_ret.add_vline(x=7, line_dash="dash", line_color=BOLT_DARK_GREEN, annotation_text="Day 7 Check")
+        if isinstance(half_life, int):
+            fig_ret.add_vline(x=half_life, line_dash="dot", line_color=BOLT_BLACK, annotation_text=f"Half-Life ({half_life}d)")
+            
+        st.plotly_chart(fig_ret, config={'displayModeBar': False, 'responsive': True})
+
+        # Retention Insights
+        day_7 = ret_df[ret_df['Day'] == 7]['%'].values[0] if not ret_df.empty else 0
+        day_60 = ret_df[ret_df['Day'] == 60]['%'].values[0] if not ret_df.empty else 0
+        
+        txt_ret = f"💡 <b>Deep Dive Analysis:</b><br>"
+        txt_ret += f"• <b>Creative Half-Life:</b> It takes <b>{half_life} days</b> for 50% of your ads to be turned off.<br>"
+        
+        if day_7 < 30: txt_ret += f"• <b>Fast Churn:</b> <b>{100-day_7:.1f}%</b> of ads fail in week 1. You are testing aggressively.<br>"
+        else: txt_ret += f"• <b>High Retention:</b> <b>{day_7:.1f}%</b> of ads survive past week 1. Your creative quality is consistent.<br>"
+        
+        if day_60 > 10: txt_ret += f"• <b>Legacy Builders:</b> <b>{day_60:.1f}%</b> of ads make it to 2 months. You have strong evergreen concepts."
+        else: txt_ret += f"• <b>Short-Term Focus:</b> Almost no ads survive to 2 months. You rely on constant new launches."
+        
+        st.markdown(f"<div class='insight-box'>{txt_ret}</div>", unsafe_allow_html=True)
+
+        # --- 10. EXECUTIVE SUMMARY ---
+        st.markdown("---")
+        st.header("10. Executive Summary & Report Card")
+        st.caption("A high-level strategic review for the Ad Specialist.")
+        
+        score = 0
+        good, bad = [], []
+        
+        if avg_launch_gap <= 10: 
+            score += 1
+            good.append(f"<b>High Velocity:</b> Launches every {avg_launch_gap:.1f} days.")
+        else:
+            bad.append(f"<b>Low Velocity:</b> Launches are too rare ({avg_launch_gap:.1f} days). Target: <7 days.")
+            
+        if 'win_pct' in locals() and win_pct >= 20:
+            score += 1
+            good.append(f"<b>High Quality:</b> {win_pct:.1f}% win rate.")
+        else:
+            bad.append(f"<b>Low Quality:</b> Win rate is {win_pct:.1f}% (Target: >20%).")
+            
+        if not delta_df.empty:
+            best_m = delta_df.sort_values('Delta %', key=abs, ascending=False).iloc[0]
+            is_cost = any(x in best_m['Metric'].upper() for x in ['CPA','COST'])
+            is_better = (best_m['Delta %'] < 0 and is_cost) or (best_m['Delta %'] > 0 and not is_cost)
+            if is_better:
+                score += 1
+                good.append(f"<b>Testing Works:</b> Fresh ads beat old ads on {best_m['Metric']}.")
+            else:
+                bad.append(f"<b>Testing Struggle:</b> Fresh ads perform worse on {best_m['Metric']}.")
+
+        verdict = "💎 Elite" if score >= 3 else "🚀 Strong" if score == 2 else "🚨 Needs Focus"
+        css = "good-job" if score >= 2 else "bad-job"
+        st.markdown(f"""<div class="summary-box {css}"><h3>Verdict: {verdict}</h3><p><strong>Strengths:</strong></p><ul>{"".join([f"<li>{x}</li>" for x in good])}</ul><p><strong>Action Items:</strong></p><ul>{"".join([f"<li>{x}</li>" for x in bad])}</ul></div>""", unsafe_allow_html=True)
+
+        # --- METHODOLOGY ---
+        st.markdown("---")
+        with st.expander("🔬 Methodology & Calculation Logic (Read Me)"):
+            st.markdown("""
+            ### 1. Data Processing
+            - **Grouping:** All data is grouped by `Ad ID`.
+            - **Date Filtering:** We process all data available in the uploaded CSV.
+            - **Metric Calculation:** Metrics like CPA, CPC, and CTR are recalculated from raw `Spend`, `Impressions`, `Clicks`, and `Conversions` to ensure weighted accuracy. We do *not* use pre-calculated averages from the CSV.
+
+            ### 2. Definitions
+            - **Fresh Ads:** Any spend that occurs within the first **21 days** of an ad's life.
+            - **Fatigued Ads:** Any spend that occurs **after day 21** of an ad's life.
+            - **Launch Date:** The very first date an `Ad ID` recorded an impression.
+            - **Drought:** A period of time (days) where **zero** new `Ad IDs` were launched.
+            - **Velocity Lag:** When correlating launches with performance, we shift the launch data forward by X weeks (default 1) to account for the delay between "Launch" and "Performance Impact".
+
+            ### 3. Key Calculations
+            - **Win Rate:** The percentage of ads that spent more than the "Meaningful Spend Threshold" (Default €50).
+            - **Slop:** Ads that spent *less* than the threshold (wasted production effort).
+            - **Decay Curve:** We normalize every ad's timeline to "Day 0" (Launch Day). We then average the performance of *all* ads on their Day 0, Day 1, Day 2, etc.
+            - **Simpson's Paradox:** The phenomenon where "Fresh" ads appear to perform worse than "Fatigued" ads because "Fatigued" ads are a pre-selected group of survivors (winners), while "Fresh" ads include all the failures (slop).
+            - **Creative Half-Life:** The number of days it takes for 50% of your total creative batch to be turned off (stop spending).
+            """)
+
+    else:
+        st.error("Error: Check CSV columns.")
 else:
-    st.info("👋 Upload your Google Ads CSV to generate the report.")
+    st.info("👈 Upload CSV to start.")
